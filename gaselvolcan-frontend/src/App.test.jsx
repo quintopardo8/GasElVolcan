@@ -16,6 +16,8 @@ function renderEn(ruta, { conSesion = true } = {}) {
 }
 
 const navbar = () => screen.getByRole('navigation', { name: 'Navegación principal' })
+// La barra superior completa (algunas páginas, como Contacto, tienen su propio <header>).
+const cabecera = () => navbar().closest('header')
 
 // Simula las respuestas del backend: el catálogo responde solo (GET /api/productos) y
 // cada otra llamada a fetch devuelve la siguiente respuesta indicada.
@@ -45,7 +47,7 @@ describe('App - autenticación', () => {
     renderEn(ruta, { conSesion: false })
     expect(window.location.pathname).toBe(ruta)
     expect(navbar()).toBeInTheDocument()
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/iniciar-sesion')
+    expect(within(cabecera()).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/iniciar-sesion')
   })
 
   it.each(['/checkout', '/rastreo', '/admin'])('sin sesión, %s manda a iniciar sesión sin perder el navbar ni el pie de página', (ruta) => {
@@ -174,7 +176,7 @@ describe('App - autenticación', () => {
     expect(window.location.pathname).toBe('/iniciar-sesion')
     expect(screen.getByText('Cerraste sesión correctamente.')).toBeInTheDocument()
     expect(localStorage.getItem('gev:sesion')).toBeNull()
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(within(cabecera()).getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument()
   })
 })
 

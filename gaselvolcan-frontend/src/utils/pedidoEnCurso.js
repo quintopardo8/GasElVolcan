@@ -14,7 +14,7 @@ export const ESTADOS_PEDIDO = [
 
 /**
  * Forma esperada:
- * { id: 'EV-48213', hora: '17:42', estado: 'en-camino', lineas: [{ id: 'CL003', cantidad: 1 }] }
+ * { id: 'EV-48213', hora: '17:42', estado: 'en-camino', pago: 'efectivo', lineas: [{ id: 'CL003', cantidad: 1 }] }
  * (id = código del producto en data/catalogo.js)
  */
 export function guardarPedidoEnCurso(pedido) {
@@ -89,7 +89,7 @@ export function pedidoEnCursoDesdeApi(p) {
       : null,
     estado: ESTADO_DESDE_API[p.estado] ?? 'confirmado',
     lineas: (p.lineas ?? []).map((l) => ({ id: l.codigo, cantidad: l.cantidad })),
-    pago: { metodo: String(p.metodoPago ?? '').toLowerCase() },
+    pago: String(p.metodoPago ?? '').toLowerCase(),
     direccion: {
       street: p.calle, unit: p.depto, comuna: p.comuna, slot: p.franja, phone: p.telefono, refs: p.referencia,
     },

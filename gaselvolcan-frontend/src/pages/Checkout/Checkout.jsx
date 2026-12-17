@@ -136,7 +136,8 @@ export default function Checkout() {
       direccion: { street, unit, comuna, slot, phone, refs }
     };
 
-    guardarPedidoEnCurso(pedido);
+    // El seguimiento guarda solo el método de pago ('efectivo', 'tarjeta' o 'transferencia').
+    guardarPedidoEnCurso({ ...pedido, pago: pago.metodo });
     olvidarDireccion();
     setPedidoConfirmado({ ...pedido, items, total: creado?.total ?? total });
     setDatosPedido((prev) => ({ ...prev, pago, direccion: direccionActual }));
