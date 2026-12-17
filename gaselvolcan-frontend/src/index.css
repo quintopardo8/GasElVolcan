@@ -43,3 +43,15 @@ body {
   display: flex;
   flex-direction: column;
 }
+
+/* Contenido de cada página entre el navbar y el pie: ocupa el alto libre
+   para que el pie de página quede siempre abajo. */
+.contenido-app {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.contenido-app > * {
+  flex: 0 0 auto;
+}

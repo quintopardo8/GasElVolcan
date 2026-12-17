@@ -3,6 +3,7 @@ import Modal from './Modal.jsx'
 import { Campo } from './Comunes.jsx'
 import { formatearDinero } from '../../../data/catalogo.js'
 import { COMUNAS, FRANJAS, METODOS_PAGO, telefonoValido } from '../adminUtils.js'
+import { normalizarTelefono, validarCalleNumero } from '../../../utils/validadoresCheckout.js'
 
 // Crear un pedido tomado por teléfono (pedido = null) o editar uno existente.
 // Los productos solo se pueden cambiar mientras el pedido está pendiente o asignado.
@@ -59,7 +60,8 @@ export default function FormPedido({ pedido, productos, onGuardar, onCerrar }) {
     const e = {}
     if (!datos.clienteNombre.trim()) e.clienteNombre = 'Indica el nombre del cliente.'
     if (!telefonoValido(datos.telefono)) e.telefono = 'Celular chileno válido, ej: 912345678.'
-    if (datos.calle.trim().length < 5) e.calle = 'Calle y número (mínimo 5 caracteres).'
+    const errorCalle = validarCalleNumero(datos.calle)
+    if (errorCalle) e.calle = errorCalle
     if (!COMUNAS.includes(datos.comuna)) e.comuna = 'Selecciona una comuna.'
     if (puedeCambiarProductos) {
       const completas = lineas.filter((l) => l.codigo)
@@ -78,6 +80,7 @@ export default function FormPedido({ pedido, productos, onGuardar, onCerrar }) {
     const cuerpo = {
       ...datos,
       clienteNombre: datos.clienteNombre.trim(),
+      telefono: normalizarTelefono(datos.telefono),
       calle: datos.calle.trim(),
       depto: datos.depto.trim() || null,
       referencia: datos.referencia.trim() || null,

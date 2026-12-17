@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatearDinero } from '../../../data/catalogo.js'
 import { ESTADOS_PEDIDO } from '../../../utils/pedidoEnCurso.js'
+import { obtenerRol } from '../../../utils/sesion.js'
 
 export default function PedidoEnCurso({ pedido }) {
   const resumen = pedido.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')
@@ -17,13 +18,19 @@ export default function PedidoEnCurso({ pedido }) {
             {resumen} · {formatearDinero(pedido.total)}
           </p>
         </div>
-        <Link to="/rastreo" className="boton boton-secundario">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
-            <circle cx="12" cy="9" r="2.5" />
-          </svg>
-          Rastrea tu pedido
-        </Link>
+        <div className="inicio-pedido-acciones">
+          <Link to="/rastreo" className="boton boton-secundario">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
+              <circle cx="12" cy="9" r="2.5" />
+            </svg>
+            Rastrea tu pedido
+          </Link>
+          {/* Los pedidos anteriores están en "Mis pedidos" (aquí solo se ve el último). */}
+          {obtenerRol() === 'CLIENTE' && (
+            <Link to="/mis-pedidos" className="boton boton-secundario">Ver todos mis pedidos</Link>
+          )}
+        </div>
       </div>
 
       <ol className="inicio-pedido-pasos" aria-label="Estado del pedido">

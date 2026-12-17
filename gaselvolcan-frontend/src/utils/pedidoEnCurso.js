@@ -72,3 +72,26 @@ export function obtenerPedidoEnCurso() {
     total: lineas.reduce((acc, l) => acc + l.precio * l.cantidad, 0),
   }
 }
+
+/**
+ * Pedido de la API (PedidoResponse) → la forma que guarda el checkout, para poder abrir
+ * el seguimiento de cualquier pedido desde "Mis pedidos".
+ */
+export function pedidoEnCursoDesdeApi(p) {
+  const creado = p.creadoEn ? new Date(p.creadoEn) : null
+  const esDeHoy = creado && creado.toDateString() === new Date().toDateString()
+  return {
+    id: p.codigo,
+    idApi: p.id,
+    // La línea de tiempo muestra "Hoy, HH:MM": solo tiene sentido para pedidos de hoy.
+    hora: esDeHoy
+      ? creado.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })
+      : null,
+    estado: ESTADO_DESDE_API[p.estado] ?? 'confirmado',
+    lineas: (p.lineas ?? []).map((l) => ({ id: l.codigo, cantidad: l.cantidad })),
+    pago: { metodo: String(p.metodoPago ?? '').toLowerCase() },
+    direccion: {
+      street: p.calle, unit: p.depto, comuna: p.comuna, slot: p.franja, phone: p.telefono, refs: p.referencia,
+    },
+  }
+}

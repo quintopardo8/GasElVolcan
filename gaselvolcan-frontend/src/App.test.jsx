@@ -45,15 +45,44 @@ describe('App - autenticación', () => {
     renderEn(ruta, { conSesion: false })
     expect(window.location.pathname).toBe(ruta)
     expect(navbar()).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/iniciar-sesion')
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/iniciar-sesion')
   })
 
-  it.each(['/checkout', '/rastreo', '/admin'])('sin sesión, %s manda primero a iniciar sesión, sin navbar', (ruta) => {
+  it.each(['/checkout', '/rastreo', '/admin'])('sin sesión, %s manda a iniciar sesión sin perder el navbar ni el pie de página', (ruta) => {
     renderEn(ruta, { conSesion: false })
     expect(window.location.pathname).toBe('/iniciar-sesion')
     expect(screen.getByText('Ingresa con tu correo y contraseña')).toBeInTheDocument()
     expect(screen.getByText('Inicia sesión para continuar.')).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+    expect(navbar()).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+  })
+
+  it('sin sesión, el carrito se abre como panel y pide iniciar sesión recién al pagar', async () => {
+    localStorage.setItem('gev:carrito', JSON.stringify({ CL002: 1 }))
+    const user = renderEn('/catalogo', { conSesion: false })
+
+    await user.click(screen.getByRole('button', { name: 'Ver carrito: 1 producto' }))
+    const panel = screen.getByRole('dialog', { name: /Tu pedido/ })
+    expect(window.location.pathname).toBe('/catalogo')
+    expect(panel).toHaveTextContent('Cilindro GLP 11 kg')
+
+    await user.click(within(panel).getByRole('button', { name: 'Iniciar sesión y pagar' }))
+    expect(window.location.pathname).toBe('/iniciar-sesion')
+    expect(screen.getByText('Inicia sesión o crea una cuenta para pagar. Tu carrito se mantiene.')).toBeInTheDocument()
+    localStorage.removeItem('gev:carrito')
+  })
+
+  it('el repartidor entra directo a "Mis entregas"', async () => {
+    simularApi(sesionApi('Juan Pérez', 'REPARTIDOR'))
+    const user = renderEn('/iniciar-sesion', { conSesion: false })
+
+    await user.type(screen.getByLabelText(/Correo/), 'repartidor1@elvolcan.cl')
+    await user.type(screen.getByLabelText(/Contraseña/), 'Repartidor123')
+    await user.click(screen.getByRole('button', { name: /Iniciar sesi[oó]n/ }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mis entregas' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/repartidor')
+    expect(within(navbar()).getByRole('link', { name: 'Mis entregas' })).toBeInTheDocument()
   })
 
   it('después de iniciar sesión vuelve a la página privada que pidió', async () => {
@@ -145,7 +174,7 @@ describe('App - autenticación', () => {
     expect(window.location.pathname).toBe('/iniciar-sesion')
     expect(screen.getByText('Cerraste sesión correctamente.')).toBeInTheDocument()
     expect(localStorage.getItem('gev:sesion')).toBeNull()
-    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument()
   })
 })
 
@@ -204,11 +233,19 @@ describe('App - panel de administración', () => {
     expect(screen.queryByRole('navigation', { name: 'Secciones de administración' })).not.toBeInTheDocument()
   })
 
-  it('un cliente no ve el enlace "Administración" en el navbar', () => {
+  it('un cliente no ve el enlace "Administración" en el navbar, pero sí "Mis pedidos"', () => {
     iniciarSesion('Camila', { token: 't', rol: 'CLIENTE' })
     window.history.pushState({}, '', '/')
     render(<App />)
     expect(within(navbar()).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    expect(within(navbar()).getByRole('link', { name: 'Mis pedidos' })).toHaveAttribute('href', '/mis-pedidos')
+  })
+
+  it('un cliente no puede abrir la vista del repartidor', () => {
+    iniciarSesion('Camila', { token: 't', rol: 'CLIENTE' })
+    window.history.pushState({}, '', '/repartidor')
+    render(<App />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Acceso restringido' })).toBeInTheDocument()
   })
 
   it('la operadora ve Resumen y Pedidos, pero no Usuarios ni Productos', () => {

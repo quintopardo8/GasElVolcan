@@ -12,8 +12,11 @@ Backend (Spring Boot + PostgreSQL + JWT): carpeta [`../gaselvolcan-backend`](../
 | Catálogo (datos de `GET /api/productos`) | `/catalogo` | Pública |
 | Contacto | `/contacto` | Pública |
 | Iniciar sesión · Registro · Recuperar contraseña | `/iniciar-sesion` · `/registro` · `/recuperar-contrasena` | Pública |
-| Checkout (crea el pedido con `POST /api/pedidos`) | `/checkout` | Con sesión |
+| Carrito (panel lateral del navbar; pide sesión recién al pagar) | — | Pública |
+| Checkout (crea el pedido con `POST /api/pedidos`; autocompleta la dirección del último pedido) | `/checkout` | Con sesión |
 | Rastreo del pedido | `/rastreo` | Con sesión |
+| Mis pedidos: historial y "Repetir pedido" (`GET /api/pedidos/mios`) | `/mis-pedidos` | CLIENTE |
+| Mis entregas: entregas en curso e historial de envíos (`GET /api/pedidos/mios`, `PATCH /api/pedidos/{id}/estado`) | `/repartidor` | REPARTIDOR |
 | Panel: resumen y pedidos | `/admin` · `/admin/pedidos` | ADMINISTRADOR, OPERADORA |
 | Panel: usuarios y productos (CRUD) | `/admin/usuarios` · `/admin/productos` | ADMINISTRADOR |
 
@@ -22,7 +25,7 @@ Backend (Spring Boot + PostgreSQL + JWT): carpeta [`../gaselvolcan-backend`](../
 - **Login**: `POST /api/auth/login` devuelve `{ token, usuario }`. Se guarda `{ token, rol, id, correo, nombre }` en `localStorage` (`gev:sesion`), así la sesión **sobrevive a recargar la página**.
 - **Token en cada llamada**: `src/utils/api.js` agrega `Authorization: Bearer <token>`.
 - **Expiración**: `src/utils/sesion.js` lee el `exp` del JWT; si venció, descarta la sesión. `<VigilanteSesion>` (en `App.jsx`) programa el cierre para el momento exacto del vencimiento y vuelve al login con el aviso “Tu sesión expiró”. Si la API responde **401** con un token, también se cierra la sesión.
-- **Rutas protegidas**: `<Privada>` exige sesión (y después del login vuelve a la página pedida); `<SoloRoles>` exige rol y, si no alcanza, muestra **“Acceso restringido (403)”**. El menú solo muestra “Administración” al personal.
+- **Rutas protegidas**: `<Privada>` exige sesión (y después del login vuelve a la página pedida); `<SoloRoles>` exige rol y, si no alcanza, muestra **“Acceso restringido (403)”**. El menú muestra a cada rol su vista: “Mis pedidos” (cliente), “Mis entregas” (repartidor) y “Administración” (personal).
 - El frontend **solo oculta**; quien realmente protege es el backend (401/403).
 
 ## Desarrollo
@@ -65,7 +68,8 @@ src/
   utils/api.js            cliente HTTP (token, errores, 401 → login)
   utils/sesion.js         estado de sesión en localStorage + expiración del JWT
   context/                CatalogoProvider (API) y CarritoProvider (localStorage)
-  pages/                  Inicio, Catalogo, Contacto, Checkout, Rastreo, IniciarSesion, Admin, SinPermiso
+  components/             Navbar, CarritoPanel, PiePagina
+  pages/                  Inicio, Catalogo, Contacto, Checkout, Rastreo, MisPedidos, Repartidor, IniciarSesion, Admin, SinPermiso
 nginx/default.conf.template
 deploy/ec2-frontend.sh
 ```

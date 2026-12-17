@@ -22,6 +22,7 @@ export default function IniciarSesion() {
   const AVISOS = {
     expirada: "Tu sesión expiró. Vuelve a iniciar sesión para continuar.",
     cerrada: "Cerraste sesión correctamente.",
+    carrito: "Inicia sesión o crea una cuenta para pagar. Tu carrito se mantiene.",
   };
   const aviso = AVISOS[motivo] || (desde ? "Inicia sesión para continuar." : "");
   const [correo, setCorreo] = useState("");
@@ -60,9 +61,11 @@ export default function IniciarSesion() {
     try {
       const respuesta = await auth.login(correo.trim(), contrasena);
       guardarSesionDesdeApi(respuesta);
-      // Administradora y operadora entran directo al panel de administración.
+      // Cada rol entra a su vista: administradora y operadora al panel, el repartidor a sus entregas.
       // Si venía de una página privada (p. ej. /checkout) vuelve a ella.
-      const destino = desde || (esPersonal(respuesta.usuario.rol) ? "/admin" : "/");
+      const rol = respuesta.usuario.rol;
+      const inicioDelRol = esPersonal(rol) ? "/admin" : rol === "REPARTIDOR" ? "/repartidor" : "/";
+      const destino = desde || inicioDelRol;
       navigate(destino, { replace: true });
     } catch (error) {
       setErrorServidor(error.message);

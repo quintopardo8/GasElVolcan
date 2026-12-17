@@ -225,10 +225,13 @@ export default function CheckoutDireccion({ datosPrevios = {}, onContinuar, onVo
               name="street"
               className={`form-control ${errores.street ? 'is-invalid' : ''}`}
               placeholder="Ej.: Av. Libertad 1234"
+              maxLength={150}
               value={formData.street}
               onChange={manejarCambio}
             />
-            {errores.street && <div className="invalid-feedback">{errores.street}</div>}
+            {errores.street
+              ? <div className="invalid-feedback">{errores.street}</div>
+              : <div className="form-text">Nombre de la calle y número de la casa (o S/N si no tiene).</div>}
           </div>
 
           <div className="col-12 col-md-4">
@@ -280,7 +283,9 @@ export default function CheckoutDireccion({ datosPrevios = {}, onContinuar, onVo
               value={formData.phone}
               onChange={manejarCambio}
             />
-            {errores.phone && <div className="invalid-feedback">{errores.phone}</div>}
+            {errores.phone
+              ? <div className="invalid-feedback">{errores.phone}</div>
+              : <div className="form-text">Celular de 9 dígitos que empieza en 9.</div>}
           </div>
 
           <div className="col-12">

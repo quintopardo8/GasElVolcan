@@ -3,9 +3,19 @@ export function esVacio(valor) {
   return String(valor).trim() === '';
 }
 
+// Calle y número: el nombre de la calle (al menos 3 letras) y el número de la casa (hasta 5 dígitos),
+// o "S/N" si no tiene número. Las mismas reglas valida el backend (PedidoRequest).
+const CARACTERES_DIRECCION = /^[\p{L}\d\s.,#°º'/-]+$/u;
+
 export function validarCalleNumero(valor) {
   if (esVacio(valor)) return 'Debes ingresar calle y número.';
-  if (String(valor).trim().length < 5) return 'La dirección debe tener al menos 5 caracteres.';
+  const texto = String(valor).trim();
+  if (texto.length < 5) return 'La dirección debe tener al menos 5 caracteres.';
+  if (texto.length > 150) return 'La dirección no puede superar 150 caracteres.';
+  if (!CARACTERES_DIRECCION.test(texto)) return 'Usa solo letras, números y los signos . , # - /';
+  if ((texto.match(/\p{L}/gu) || []).length < 3) return 'Escribe el nombre de la calle (ej.: Av. Libertad 1234).';
+  if (!/\d|s\/n/i.test(texto)) return 'Agrega el número de la casa (o S/N si no tiene).';
+  if (/\d{6,}/.test(texto)) return 'El número de la casa no puede tener más de 5 dígitos.';
   return null;
 }
 
@@ -22,12 +32,21 @@ export function validarComuna(valor) {
   return comunasValidas.includes(valor) ? null : 'Comuna no válida.';
 }
 
+// Teléfono: celular chileno, 9 dígitos que empiezan en 9, con o sin +56.
+// Se aceptan espacios, guiones y paréntesis: "+56 9 1234 5678", "9 1234 5678", "912345678".
 export function validarTelefono(valor) {
   if (esVacio(valor)) return 'El teléfono es obligatorio para la entrega.';
   const digitos = String(valor).replace(/\D/g, '');
   const esValido = (digitos.length === 9 && digitos.startsWith('9')) ||
                    (digitos.length === 11 && digitos.startsWith('569'));
-  return esValido ? null : 'Ingresa un número chileno válido (ej: 912345678).';
+  return esValido ? null : 'Ingresa un celular chileno válido: 9 dígitos que empiezan en 9 (ej: 912345678).';
+}
+
+/** Deja el celular siempre igual antes de enviarlo: "+56 9 1234 5678". */
+export function normalizarTelefono(valor) {
+  const digitos = String(valor ?? '').replace(/\D/g, '').replace(/^56(?=9\d{8}$)/, '');
+  if (!/^9\d{8}$/.test(digitos)) return String(valor ?? '').trim();
+  return `+56 ${digitos[0]} ${digitos.slice(1, 5)} ${digitos.slice(5)}`;
 }
 
 export function validarNombreTitular(valor) {

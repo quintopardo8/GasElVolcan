@@ -1,9 +1,11 @@
 // src/components/Navbar.jsx
+import { useCallback, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import './Navbar.css';
 import logoVolcan from '../assets/ElVolcan.png';
 import { cerrarSesion, esPersonal, obtenerSesion } from '../utils/sesion.js';
 import { useCarrito } from '../context/CarritoContext.js';
+import CarritoPanel from './CarritoPanel.jsx';
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -15,6 +17,11 @@ export default function Navbar() {
     navigate('/iniciar-sesion', { replace: true, state: { motivo: 'cerrada' } });
   };
   const { totalUnidades } = useCarrito();
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
+  const cerrarCarrito = useCallback(() => setCarritoAbierto(false), []);
+  const rol = sesion?.rol;
+  // El repartidor no compra desde la tienda: no ve el carrito.
+  const muestraCarrito = rol !== 'REPARTIDOR';
   const etiquetaCarrito = totalUnidades === 0
     ? 'Ver carrito: vacío'
     : `Ver carrito: ${totalUnidades} ${totalUnidades === 1 ? 'producto' : 'productos'}`;
@@ -35,7 +42,14 @@ export default function Navbar() {
             <NavLink to="/" end className="nav-link-volcan">Inicio</NavLink>
             <NavLink to="/catalogo" className="nav-link-volcan">Catálogo</NavLink>
             <NavLink to="/contacto" className="nav-link-volcan">Contacto</NavLink>
-            {esPersonal(sesion?.rol) && (
+            {/* Cada rol ve el acceso a su propia vista. */}
+            {rol === 'CLIENTE' && (
+              <NavLink to="/mis-pedidos" className="nav-link-volcan">Mis pedidos</NavLink>
+            )}
+            {rol === 'REPARTIDOR' && (
+              <NavLink to="/repartidor" className="nav-link-volcan">Mis entregas</NavLink>
+            )}
+            {esPersonal(rol) && (
               <NavLink to="/admin" className="nav-link-volcan">Administración</NavLink>
             )}
           </nav>
@@ -43,14 +57,24 @@ export default function Navbar() {
 
         {/* Lado derecho: Carrito, Usuario y Salir en tono azul */}
         <div className="header-volcan-grupo header-volcan-derecha">
-          <Link to="/checkout" className="icon-interactivo" title="Ver carrito" aria-label={etiquetaCarrito}>
-            <span aria-hidden="true">🛒</span>
-            {totalUnidades > 0 && (
-              <span className="badge-carrito" aria-hidden="true">
-                {totalUnidades}
-              </span>
-            )}
-          </Link>
+          {/* El carrito se abre como panel: se puede revisar sin sesión; el login se pide al pagar. */}
+          {muestraCarrito && (
+            <button
+              type="button"
+              className="icon-interactivo boton-carrito"
+              title="Ver carrito"
+              aria-label={etiquetaCarrito}
+              aria-haspopup="dialog"
+              onClick={() => setCarritoAbierto(true)}
+            >
+              <span aria-hidden="true">🛒</span>
+              {totalUnidades > 0 && (
+                <span className="badge-carrito" aria-hidden="true">
+                  {totalUnidades}
+                </span>
+              )}
+            </button>
+          )}
 
           {sesion ? (
             <>
@@ -66,6 +90,7 @@ export default function Navbar() {
                 aria-label="Cerrar sesión"
               >
                 <span aria-hidden="true">🚪</span>
+                <span className="boton-salir-texto">Salir</span>
               </button>
             </>
           ) : (
@@ -76,6 +101,7 @@ export default function Navbar() {
           )}
         </div>
       </div>
+      <CarritoPanel abierto={carritoAbierto} onCerrar={cerrarCarrito} />
     </header>
   );
 }

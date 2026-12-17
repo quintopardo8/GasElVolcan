@@ -13,9 +13,10 @@ let ultimoId = 41
  * fetch falso para los tests: imita al backend.
  * - GET /api/productos y /api/categorias responden con el catálogo local (como la base de datos inicial).
  * - POST /api/pedidos crea un pedido con código EV-000NN.
+ * - GET /api/pedidos/mios responde con `mios` (por defecto, sin pedidos anteriores).
  * - Cualquier otra llamada consume, en orden, las respuestas indicadas ({ cuerpo, estado }).
  */
-export function crearFetchFalso(respuestas = []) {
+export function crearFetchFalso(respuestas = [], { mios = [] } = {}) {
   const cola = [...respuestas]
   return vi.fn((url, opciones = {}) => {
     const metodo = opciones.method || 'GET'
@@ -25,6 +26,9 @@ export function crearFetchFalso(respuestas = []) {
     }
     if (metodo === 'GET' && ruta.startsWith('/api/categorias')) {
       return Promise.resolve(respuesta(CATEGORIAS.map((nombre, i) => ({ id: i + 1, nombre }))))
+    }
+    if (metodo === 'GET' && ruta === '/api/pedidos/mios') {
+      return Promise.resolve(respuesta(mios))
     }
     if (metodo === 'POST' && ruta === '/api/pedidos' && cola.length === 0) {
       const cuerpo = JSON.parse(opciones.body)

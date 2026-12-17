@@ -1,0 +1,78 @@
+.pie-volcan {
+  background-color: var(--volcan-navy);
+  color: #c7d5e2;
+  font-size: 14px;
+  margin-top: auto;
+}
+
+.pie-volcan-contenido {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px clamp(16px, 3vw, 32px) 24px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.3fr 1fr;
+  gap: 32px;
+}
+
+.pie-volcan p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.pie-volcan-nombre {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px !important;
+}
+
+.pie-volcan-marca p:last-child {
+  max-width: 34ch;
+}
+
+.pie-volcan-titulo {
+  color: #fff;
+  font-weight: 600;
+  margin-bottom: 8px !important;
+}
+
+.pie-volcan ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pie-volcan a {
+  color: #e0f2fe;
+  text-decoration: none;
+}
+
+.pie-volcan a:hover,
+.pie-volcan a:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.pie-volcan-legal {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  max-width: 1280px;
+  margin: 0 auto !important;
+  padding: 16px clamp(16px, 3vw, 32px) 20px;
+  font-size: 13px;
+  color: #93a9bd;
+}
+
+@media (max-width: 860px) {
+  .pie-volcan-contenido {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .pie-volcan-contenido {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

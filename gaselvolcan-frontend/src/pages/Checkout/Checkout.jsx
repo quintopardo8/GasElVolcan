@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './Checkout.css';
 import CheckoutDireccion from './components/CheckoutDireccion';
 import CheckoutPago from './components/CheckoutPago';
@@ -8,7 +8,9 @@ import ResumenPedidoAside from "../../components/ResumenPedidoAside.jsx";
 import { useCarrito } from '../../context/CarritoContext.js';
 import { guardarPedidoEnCurso } from '../../utils/pedidoEnCurso.js';
 import { pedidosApi } from '../../utils/api.js';
-import { esPersonal, obtenerSesion } from '../../utils/sesion.js';
+import { esPersonal, obtenerRol, obtenerSesion } from '../../utils/sesion.js';
+import { direccionDesdePedido, guardarDireccion, leerDireccionGuardada, olvidarDireccion } from '../../utils/borradorCheckout.js';
+import { normalizarTelefono } from '../../utils/validadoresCheckout.js';
 import { useCatalogo } from '../../context/CatalogoContext.js';
 
 function horaActual() {
@@ -16,14 +18,48 @@ function horaActual() {
   return new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
+const FRANJAS = { asap: 'Lo antes posible', am: 'Durante la mañana', pm: 'Durante la tarde' };
+
+// Dirección ya ingresada, visible en el paso de pago para no tener que volver a escribirla.
+function DireccionElegida({ direccion, onCambiar }) {
+  return (
+    <div className="checkout-card p-4 mb-3 d-flex flex-wrap justify-content-between align-items-start gap-2">
+      <div>
+        <p className="small fw-semibold mb-1" style={{ color: 'var(--volcan-muted)' }}>Entregamos en</p>
+        <p className="fw-semibold mb-0" style={{ color: 'var(--volcan-navy)' }}>
+          {direccion.street}{direccion.unit ? `, ${direccion.unit}` : ''}, {direccion.comuna}
+        </p>
+        <p className="small mb-0" style={{ color: 'var(--volcan-muted)' }}>
+          {normalizarTelefono(direccion.phone)} · {FRANJAS[direccion.slot] || FRANJAS.asap}
+          {direccion.refs ? ` · ${direccion.refs}` : ''}
+        </p>
+      </div>
+      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onCambiar}>
+        Cambiar dirección
+      </button>
+    </div>
+  );
+}
+
 export default function Checkout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // "Repetir pedido" (Mis pedidos) llega con el código del pedido y los productos que ya no hay.
+  const repetido = location.state?.repetido;
+  const omitidos = location.state?.omitidos ?? [];
   const { items, total, vaciar } = useCarrito();
-  const [paso, setPaso] = useState(2);
+  // Si el cliente ya había ingresado la dirección (y salió a editar el carrito), se parte en el pago.
+  const [direccionGuardada] = useState(leerDireccionGuardada);
+  const [paso, setPaso] = useState(direccionGuardada ? 3 : 2);
   const [datosPedido, setDatosPedido] = useState({
-    direccion: null,
+    direccion: direccionGuardada,
     pago: null
   });
+  // Sin dirección guardada, el cliente ve el formulario completado con la de su último pedido.
+  const [sugerencia, setSugerencia] = useState(null);
+  const [buscandoSugerencia, setBuscandoSugerencia] = useState(
+    !direccionGuardada && obtenerRol() === 'CLIENTE'
+  );
   const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState('');
@@ -33,7 +69,28 @@ export default function Checkout() {
     document.title = 'Checkout | Gas El Volcán';
   }, []);
 
+  useEffect(() => {
+    if (!buscandoSugerencia) return undefined;
+    let vigente = true;
+    // GET /api/pedidos/mios: vienen del más reciente al más antiguo.
+    pedidosApi.mios()
+      .then((lista) => {
+        const ultimo = Array.isArray(lista) ? lista[0] : null;
+        if (vigente && ultimo) setSugerencia({ codigo: ultimo.codigo, direccion: direccionDesdePedido(ultimo) });
+      })
+      .catch(() => {
+        // Sin historial disponible el formulario simplemente parte vacío.
+      })
+      .finally(() => {
+        if (vigente) setBuscandoSugerencia(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [buscandoSugerencia]);
+
   const manejarPasoDireccion = (direccion) => {
+    guardarDireccion(direccion);
     setDatosPedido((prev) => ({ ...prev, direccion }));
     setPaso(3);
   };
@@ -52,7 +109,7 @@ export default function Checkout() {
       creado = await pedidosApi.crear({
         // El cliente queda con el nombre de su cuenta; si compra el personal, se usa su nombre.
         clienteNombre: esPersonal() ? obtenerSesion()?.nombre : null,
-        telefono: phone,
+        telefono: normalizarTelefono(phone),
         calle: street,
         depto: unit || null,
         comuna,
@@ -80,6 +137,7 @@ export default function Checkout() {
     };
 
     guardarPedidoEnCurso(pedido);
+    olvidarDireccion();
     setPedidoConfirmado({ ...pedido, items, total: creado?.total ?? total });
     setDatosPedido((prev) => ({ ...prev, pago, direccion: direccionActual }));
     vaciar();
@@ -150,12 +208,37 @@ export default function Checkout() {
         ) : (
           <div className="row g-4 align-items-start justify-content-center">
             <div className="col-12 col-lg-8">
-              {paso === 2 && (
-                <CheckoutDireccion
-                  datosPrevios={datosPedido.direccion || {}}
-                  onContinuar={manejarPasoDireccion}
-                  onVolver={irAlCatalogo}
-                />
+              {paso === 2 && buscandoSugerencia && (
+                <div className="checkout-card p-4 p-md-5 text-secondary">Cargando tus datos de entrega…</div>
+              )}
+              {paso === 2 && !buscandoSugerencia && (
+                <>
+                  {!datosPedido.direccion && sugerencia && (
+                    <div className="alert alert-info" role="status">
+                      Completamos los datos con tu último pedido ({sugerencia.codigo}). Revísalos antes de continuar.
+                    </div>
+                  )}
+                  <CheckoutDireccion
+                    key={sugerencia ? 'sugerida' : 'vacia'}
+                    datosPrevios={datosPedido.direccion || sugerencia?.direccion || {}}
+                    onContinuar={manejarPasoDireccion}
+                    onVolver={irAlCatalogo}
+                  />
+                </>
+              )}
+
+              {paso === 3 && repetido && (
+                <div className="alert alert-success" role="status">
+                  Cargamos los productos de tu pedido {repetido} con los precios de hoy. Elige cómo pagar para confirmarlo.
+                  {omitidos.length > 0 && (
+                    <div className="mt-1 small">
+                      Sin stock por ahora: {omitidos.join(', ')}.
+                    </div>
+                  )}
+                </div>
+              )}
+              {paso === 3 && datosPedido.direccion && (
+                <DireccionElegida direccion={datosPedido.direccion} onCambiar={() => setPaso(2)} />
               )}
 
               {paso === 3 && errorEnvio && (

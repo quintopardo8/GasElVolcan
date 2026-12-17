@@ -91,6 +91,8 @@ export const productosApi = {
 
 export const pedidosApi = {
   listar: ({ estado = '', fecha = '' } = {}) => apiGet(`/api/pedidos${consulta({ estado, fecha })}`),
+  // Cliente: sus pedidos. Repartidor: los pedidos que tiene asignados. Más recientes primero.
+  mios: () => apiGet('/api/pedidos/mios'),
   obtener: (id) => apiGet(`/api/pedidos/${id}`),
   crear: (datos) => apiPost('/api/pedidos', datos),
   actualizar: (id, datos) => apiPut(`/api/pedidos/${id}`, datos),

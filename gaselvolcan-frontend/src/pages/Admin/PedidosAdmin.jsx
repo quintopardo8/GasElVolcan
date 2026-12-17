@@ -16,6 +16,9 @@ import { Aviso, Cargando, Encabezado, SinResultados } from './components/Comunes
 import FormPedido from './components/FormPedido.jsx'
 import ModalConfirmar from './components/ModalConfirmar.jsx'
 
+// Los pedidos de la tienda guardan la franja como id; los telefónicos, como texto.
+const FRANJA_CHECKOUT = { asap: 'Lo antes posible', am: 'Mañana', pm: 'Tarde' }
+
 export default function PedidosAdmin() {
   const esAdmin = obtenerRol() === 'ADMINISTRADOR'
   const [parametros] = useSearchParams()
@@ -53,8 +56,9 @@ export default function PedidosAdmin() {
   const asignar = (pedido, repartidorId) => {
     const repartidor = repartidores.datos?.find((r) => String(r.id) === repartidorId)
     if (!repartidor) return
+    const verbo = pedido.repartidorId ? 'reasignado' : 'asignado'
     accion(pedido, () => pedidosApi.asignar(pedido.id, repartidor.id, repartidor.nombre),
-      `Pedido ${pedido.codigo} asignado a ${repartidor.nombre}.`)
+      `Pedido ${pedido.codigo} ${verbo} a ${repartidor.nombre}.`)
   }
 
   const cambiarEstado = (pedido, nuevo) => {
@@ -142,7 +146,8 @@ export default function PedidosAdmin() {
                 {lista.map((p) => {
                   const final = esEstadoFinal(p.estado)
                   const info = estadoPedido(p.estado)
-                  const puedeAsignar = p.estado === 'PENDIENTE' || p.estado === 'ASIGNADO'
+                  // El repartidor se puede elegir o cambiar mientras el pedido no termine (también en camino).
+                  const puedeAsignar = !final
                   return (
                     <tr key={p.id} aria-busy={ocupado === p.id}>
                       <td className="text-nowrap">
@@ -155,7 +160,7 @@ export default function PedidosAdmin() {
                       </td>
                       <td className="d-none d-lg-table-cell">
                         {p.calle}{p.depto ? `, ${p.depto}` : ''}
-                        <div className="admin-muted">{p.comuna}{p.franja ? ` · ${p.franja}` : ''}</div>
+                        <div className="admin-muted">{p.comuna}{p.franja ? ` · ${FRANJA_CHECKOUT[p.franja] ?? p.franja}` : ''}</div>
                       </td>
                       <td className="d-none d-md-table-cell">
                         {p.lineas.map((l) => (

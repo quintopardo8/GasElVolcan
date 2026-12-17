@@ -291,3 +291,9 @@
         transition: none !important;
     }
 }
+
+.inicio .inicio-pedido-cabecera > .inicio-pedido-acciones {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}

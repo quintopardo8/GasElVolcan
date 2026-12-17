@@ -22,7 +22,7 @@ export default function DetalleEntrega({ pedido }) {
             <li key={l.codigo}><strong>{l.cantidad} × {l.nombre}</strong></li>
           ))}
         </ul>
-        <p>Total {formatearDinero(pedido.total)} · {PAGOS[pedido.pago] || 'Pago al recibir: efectivo, tarjeta o transferencia'}</p>
+        <p>Total {formatearDinero(pedido.total)} · {PAGOS[pedido.pago?.metodo ?? pedido.pago] || 'Pago al recibir: efectivo, tarjeta o transferencia'}</p>
         {lugar && <p>Entrega en {lugar}</p>}
       </div>
     </aside>

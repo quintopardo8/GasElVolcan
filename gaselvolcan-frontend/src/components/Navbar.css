@@ -168,3 +168,10 @@
   white-space: nowrap;
 }
 .boton-ingresar:hover { background: var(--volcan-blue-hover); color: #fff; }
+
+/* Texto visible junto al ícono de cerrar sesión (antes era solo la puerta). */
+.boton-salir-texto {
+  font-size: 14px;
+  font-weight: 600;
+  margin-left: 4px;
+}

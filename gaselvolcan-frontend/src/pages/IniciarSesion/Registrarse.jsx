@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { guardarSesionDesdeApi } from "../../utils/sesion.js";
 import { auth } from "../../utils/api.js";
 import {
@@ -24,6 +24,8 @@ const VACIO = {
 
 export default function Registrarse() {
   const navigate = useNavigate();
+  // Si venía del carrito, al terminar el registro sigue con el checkout.
+  const desde = useLocation().state?.desde;
   const [datos, setDatos] = useState(VACIO);
   const [errores, setErrores] = useState(VACIO);
   const [errorServidor, setErrorServidor] = useState("");
@@ -62,7 +64,7 @@ export default function Registrarse() {
         contrasena: datos.contrasena,
       });
       guardarSesionDesdeApi(respuesta);
-      navigate("/", { replace: true });
+      navigate(desde || "/", { replace: true });
     } catch (error) {
       setErrorServidor(error.message);
       setEnviando(false);
@@ -101,6 +103,7 @@ export default function Registrarse() {
         name="telefono"
         value={datos.telefono}
         onChange={handleChange}
+        placeholder="+56 9 1234 5678"
         error={errores.telefono}
       />
 

@@ -62,6 +62,22 @@ export default function CarritoProvider({ children }) {
       restar: (codigo) => cambiar(codigo, (c) => c - 1),
       quitar: (codigo) => cambiar(codigo, () => 0),
       vaciar: () => setCantidades({}),
+      /**
+       * Reemplaza el carrito por las líneas de un pedido anterior ("Repetir pedido").
+       * Respeta el stock actual y deja fuera lo que ya no se vende; devuelve los nombres omitidos.
+       */
+      reemplazar: (lineas) => {
+        const siguiente = {};
+        const omitidos = [];
+        lineas.forEach(({ codigo, nombre, cantidad }) => {
+          const producto = buscarProducto(codigo);
+          const disponible = producto ? Math.min(cantidad, producto.stock) : 0;
+          if (disponible > 0) siguiente[codigo] = disponible;
+          if (disponible < cantidad) omitidos.push(producto?.nombre ?? nombre ?? codigo);
+        });
+        setCantidades(siguiente);
+        return omitidos;
+      },
     };
   }, [cantidades, productos]);
 

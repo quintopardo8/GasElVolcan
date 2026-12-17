@@ -111,6 +111,8 @@ export function guardarSesionDesdeApi({ token, usuario }) {
 export function cerrarSesion() {
   try {
     localStorage.removeItem(CLAVE)
+    // La dirección a medio llenar del checkout es de esta persona: no debe verla la siguiente.
+    sessionStorage.removeItem('gev:checkoutDireccion')
   } catch {
     // Nada que borrar.
   }

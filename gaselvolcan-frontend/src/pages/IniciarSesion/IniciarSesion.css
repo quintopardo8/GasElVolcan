@@ -1,27 +1,17 @@
-html:has(.pagina-sesion),
-body:has(.pagina-sesion) {
-  margin: 0;
-  padding: 0;
-  display: block;
-  background: gainsboro;
-}
- 
-#root:has(.pagina-sesion) {
-  display: block;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
+/* La pantalla de sesión ahora va entre el navbar y el pie de página (antes ocupaba toda la ventana
+   y dejaba al usuario sin forma de volver a otra sección). */
 .pagina-sesion {
   background-color: gainsboro;
   display: flex;
   justify-content: center;
   align-items: center;
   width: 100%;
-  min-height: 100vh;
+  padding: 48px 16px;
   box-sizing: border-box;
+}
+
+.contenido-app > .pagina-sesion {
+  flex: 1 0 auto;
 }
  
 .pagina-sesion .cuadroBlanco {

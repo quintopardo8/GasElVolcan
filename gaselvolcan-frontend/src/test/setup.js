@@ -11,5 +11,7 @@ beforeEach(() => {
 // Desmonta los componentes renderizados después de cada test.
 afterEach(() => {
   cleanup()
+  // La dirección del checkout en curso vive en sessionStorage: cada test parte sin ella.
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })

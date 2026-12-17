@@ -162,12 +162,17 @@ public class PedidoService {
     @Transactional
     public PedidoResponse asignar(Long id, Long repartidorId, String repartidorNombre) {
         Pedido p = buscar(id);
-        if (p.getEstado() != EstadoPedido.PENDIENTE && p.getEstado() != EstadoPedido.ASIGNADO) {
-            throw ApiException.conflicto("Solo se puede asignar un pedido pendiente o reasignar uno ya asignado");
+        // Se puede asignar un pedido pendiente y cambiar el repartidor mientras el pedido no termine
+        // (también "en camino", por ejemplo si el camión tuvo un problema y otro repartidor lo toma).
+        if (p.getEstado() == EstadoPedido.ENTREGADO || p.getEstado() == EstadoPedido.CANCELADO) {
+            throw ApiException.conflicto("No se puede cambiar el repartidor de un pedido entregado o cancelado");
         }
         p.setRepartidorId(repartidorId);
         p.setRepartidorNombre(repartidorNombre.trim());
-        p.setEstado(EstadoPedido.ASIGNADO);
+        // Un pedido que ya va en camino sigue en camino con el nuevo repartidor.
+        if (p.getEstado() == EstadoPedido.PENDIENTE) {
+            p.setEstado(EstadoPedido.ASIGNADO);
+        }
         return PedidoResponse.de(p);
     }
 
